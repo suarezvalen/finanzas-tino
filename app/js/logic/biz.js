@@ -16,7 +16,14 @@ export const varPct = (e = eco()) => (e.feePct + e.iibbPct + e.otherPct) / 100;
 /** Lo que queda de una venta al precio de lista antes de publicidad (= CPA máximo). */
 export const contribution = (e = eco()) => e.price * (1 - varPct(e)) - e.unitCost - e.shipCost;
 /** ROAS de equilibrio: facturación sobre la contribución antes de publicidad. */
-export const breakEven = (e = eco()) => { const c = contribution(e); return c > 0 ? e.price / c : null; };
+/** Recargo sobre el gasto de Meta: lo que de verdad cuesta cada peso de anuncios (dólar de la tarjeta, impuestos).
+ *  Viene de economia.json; si lo cambiás en la app, manda el de la app. */
+export const adsMarkupPct = (e = eco(), p = prefs()) => p.adsTaxPct || e.adsMarkupPct || 0;
+const adsMult = (e = eco()) => 1 + adsMarkupPct(e) / 100;
+/** ROAS de equilibrio medido con los números de Meta (ya incluye el recargo de la publicidad). */
+export const breakEven = (e = eco()) => { const c = contribution(e); return c > 0 ? (e.price / c) * adsMult(e) : null; };
+/** Lo máximo que podés pagar por venta, en los números de Meta (el costo por compra que muestra Meta). */
+export const cpaMax = (e = eco()) => contribution(e) / adsMult(e);
 
 /* ---------- Gastos del negocio (fijos y únicos) ---------- */
 export const COST_CATS = {
@@ -30,10 +37,10 @@ export const COST_CATS = {
 };
 export const costCat = k => COST_CATS[k] || COST_CATS.otros;
 
-/** Dólar para pasar a pesos los gastos en USD (tarjeta, porque se pagan con tarjeta). */
+/** Dólar para pasar a pesos los gastos en USD: el cripto, porque se pagan con dólares comprados en DolarApp. */
 export function usdRate() {
   const d = marketCache().dollars;
-  return d?.tarjeta?.venta || d?.oficial?.venta || prefs().usdRate || 0;
+  return d?.cripto?.venta || d?.mep?.venta || d?.tarjeta?.venta || prefs().usdRate || 0;
 }
 export const costArs = c => (c.currency === 'USD' ? c.amount * usdRate() : c.amount);
 
@@ -69,7 +76,7 @@ export function dayCalc(d, e = eco(), p = prefs(), costs = bizCosts()) {
   const other = net * e.otherPct / 100;
   const cogs = orders * (e.unitCost + e.shipCost);
   const ads = adSpendOf(d);
-  const adsTax = ads * (p.adsTaxPct || 0) / 100;
+  const adsTax = ads * adsMarkupPct(e, p) / 100;
   const fixed = costsOn(d.date, costs);
   const result = net - fees - iibb - other - cogs - ads - adsTax - fixed;
   return {
@@ -247,8 +254,8 @@ export function alerts() {
   const cut = adsetVerdicts().filter(g => g.v?.k === 'cortar');
   if (cut.length) out.push({ level: 'bad', icon: 'target', title: cut.length === 1 ? `Para cortar: ${cut[0].name}` : `${cut.length} conjuntos para cortar`, text: cut.map(g => `${g.name}: ${g.v.why}`).join(' · '), go: 'bcamp' });
   if (L.orders >= 4 && L.coupons / L.orders >= 0.5) {
-    const cpaMax = (L.net / L.orders) * (1 - varPct(e)) - e.unitCost - e.shipCost;
-    out.push({ level: 'info', icon: 'ticket', title: 'Mucho uso de cupón', text: `${L.coupons} de ${L.orders} pedidos usaron cupón. El ticket bajó a $ ${Math.round(L.net / L.orders).toLocaleString('es-AR')} y el CPA máximo real queda en ≈ $ ${Math.round(cpaMax).toLocaleString('es-AR')}.` });
+    const max = ((L.net / L.orders) * (1 - varPct(e)) - e.unitCost - e.shipCost) / adsMult(e);
+    out.push({ level: 'info', icon: 'ticket', title: 'Mucho uso de cupón', text: `${L.coupons} de ${L.orders} pedidos usaron cupón. El ticket bajó a $ ${Math.round(L.net / L.orders).toLocaleString('es-AR')} y el CPA máximo real queda en ≈ $ ${Math.round(max).toLocaleString('es-AR')}.` });
   }
   return out;
 }

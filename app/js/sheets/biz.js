@@ -33,7 +33,7 @@ export function openBizCost(id) {
         <div class="field"><label for="ca">Monto</label>
           <div class="row"><input class="input" id="ca" inputmode="${F.currency === 'USD' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${F.currency === 'USD' ? 'US$ 0' : '$ 0'}" value="${esc(F.amount)}" style="flex:1">
           <div class="seg" style="flex:0 0 130px"><button data-cur="ARS" class="${F.currency === 'ARS' ? 'on' : ''}">Pesos</button><button data-cur="USD" class="${F.currency === 'USD' ? 'on' : ''}">Dólares</button></div></div>
-          ${F.currency === 'USD' ? `<p class="help">${usdRate() ? `Se pasa a pesos con el dólar tarjeta del día (hoy $ ${Math.round(usdRate()).toLocaleString('es-AR')}).` : 'Se pasa a pesos con el dólar tarjeta cuando haya internet.'}</p>` : ''}</div>
+          ${F.currency === 'USD' ? `<p class="help">${usdRate() ? `Se pasa a pesos con el dólar cripto del día, que es el que pagás en DolarApp (hoy $ ${Math.round(usdRate()).toLocaleString('es-AR')}).` : 'Se pasa a pesos con el dólar cripto cuando haya internet.'}</p>` : ''}</div>
         <div class="field"><label>${F.freq === 'once' ? 'Fecha' : 'Desde'}</label>
           <label class="date-pill" style="height:48px;width:100%;justify-content:center">${icon('calendar')}<span>${F.date ? shortDay(F.date) : 'Elegí la fecha'}</span><input type="date" id="cd" value="${F.date}"></label></div>
         ${F.freq === 'monthly' ? `<div class="field"><label>Hasta (opcional)</label>
@@ -138,7 +138,7 @@ export function openDayDetail(date) {
           ${line('Facturación neta', money(x.net), 'pos')}
           ${x.disc ? line('Descuentos (cupones)', '−' + money(x.disc)) : ''}
           ${line('Publicidad (Meta)', '−' + money(x.ads))}
-          ${x.adsTax ? line('Impuestos sobre publicidad', '−' + money(x.adsTax)) : ''}
+          ${x.adsTax ? line('Recargo sobre la publicidad', '−' + money(x.adsTax)) : ''}
           ${line('Comisión de cobranza', '−' + money(x.fees))}
           ${line('Ingresos brutos', '−' + money(x.iibb))}
           ${x.other ? line('Otros', '−' + money(x.other)) : ''}
@@ -241,8 +241,8 @@ export function openGoalEdit({ focus } = {}) {
           <p class="help">En ${monthName(ym, { month: 'long' })} vas ${money(t.net)}.</p></div>
         <div class="field"><label for="gp">Ganancia que querés en el mes (opcional)</label><input class="input" id="gp" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${F.profitGoal}">
           <p class="help">Resultado después de publicidad, comisiones, impuestos y gastos fijos. Vas ${signed(t.result)}.</p></div>
-        <div class="field"><label for="gx">Impuestos sobre la publicidad (%)</label><input class="input" id="gx" inputmode="decimal" autocomplete="off" placeholder="0" value="${F.tax}">
-          <p class="help">Si Meta te cobra IVA y percepciones encima del gasto, poné el total acá (por ejemplo 21 si solo es IVA). Lo ves en la factura de Meta: lo que te debitan dividido el gasto. Si pagás con tarjeta en dólares, sumá también el recargo de la tarjeta.</p></div>
+        <div class="field"><label for="gx">Recargo sobre la publicidad (%)</label><input class="input" id="gx" inputmode="decimal" autocomplete="off" placeholder="0" value="${F.tax}">
+          <p class="help">Cuánto te cuesta de más cada peso que cobra Meta: la diferencia de dólar de la tarjeta, impuestos, etc. Si lo dejás vacío se usa el de la economía del producto (${String(eco().adsMarkupPct || 0).replace('.', ',')}%), que es el mismo que usa el reporte de las 9:05.</p></div>
         <button class="btn primary" data-save>Guardar</button>`;
       amountInput(el.querySelector('#gg'), v => { F.goal = v; });
       amountInput(el.querySelector('#gp'), v => { F.profitGoal = v; });

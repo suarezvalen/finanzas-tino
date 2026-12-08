@@ -1,7 +1,7 @@
 // Excel del negocio: resumen con gráficos, registro diario, campañas por día, conjuntos, creativos, pedidos, gastos y economía.
 import { buildXlsx } from './xlsx.js';
 import { bizDays, bizCosts } from '../store.js';
-import { eco, prefs, totals, groupAds, breakEven, contribution, monthlyTotals, adsetVerdicts, statusLabel, costCat, costArs, costInPeriod, VERDICTS } from './biz.js';
+import { eco, prefs, totals, groupAds, breakEven, contribution, cpaMax, adsMarkupPct, monthlyTotals, adsetVerdicts, statusLabel, costCat, costArs, costInPeriod, VERDICTS } from './biz.js';
 import { monthName, cap, today } from '../dates.js';
 
 const H = v => ({ v, s: 'head' });
@@ -21,7 +21,7 @@ export function businessWorkbook(p) {
 
   /* ---------- Diario ---------- */
   const dHead = ['Fecha', 'Pedidos', 'Facturación bruta', 'Descuentos', 'Facturación neta', 'Comisión de cobranza', 'IIBB', 'Otros %', 'Costo de producto y envío',
-    'Publicidad (Meta)', 'Impuestos sobre publicidad', 'Gastos fijos y otros', 'Resultado', 'Resultado acumulado', 'ROAS', 'ROAS de equilibrio', 'Costo por venta',
+    'Publicidad (Meta)', 'Recargo sobre publicidad', 'Gastos fijos y otros', 'Resultado', 'Resultado acumulado', 'ROAS', 'ROAS de equilibrio', 'Costo por venta',
     'Visitas', 'Carritos', 'Checkouts', 'Conversión', 'Compras según Meta', 'Ventas por email', 'Pedidos con cupón'];
   const dRows = [dHead.map(H)];
   let acc = 0;
@@ -93,8 +93,9 @@ export function businessWorkbook(p) {
     ['Comisión de cobranza', P(e.feePct / 100), e.feeDetail || ''],
     ['Ingresos brutos (IIBB)', P(e.iibbPct / 100), ''],
     ['Otros % sobre la venta', P(e.otherPct / 100), ''],
-    ['Impuestos sobre la publicidad', P((pr.adsTaxPct || 0) / 100), 'IVA y percepciones que te cobran encima del gasto de Meta (se carga en la app)'],
-    [{ v: 'Lo que queda por venta (CPA máximo)', s: 'bold' }, { v: Math.round(contribution(e)), s: 'tmoney' }, 'Lo máximo que podés pagar de publicidad por una venta sin perder'],
+    ['Recargo sobre la publicidad', P(adsMarkupPct(e, pr) / 100), e.adsMarkupDetail || 'Lo que cuesta de más cada peso que cobra Meta'],
+    ['Lo que queda por venta antes de publicidad', M(contribution(e)), ''],
+    [{ v: 'CPA máximo (en números de Meta)', s: 'bold' }, { v: Math.round(cpaMax(e)), s: 'tmoney' }, 'Lo máximo que podés pagar por venta según Meta sin perder plata'],
     [{ v: 'ROAS de equilibrio', s: 'bold' }, { v: be ? Math.round(be * 100) / 100 : null, s: 'tratio' }, 'Debajo de esto, la publicidad te hace perder plata'],
     ['Barra para escalar', R(be ? be * e.scaleMult : null), `${String(e.scaleMult).replace('.', ',')} veces el equilibrio`],
     ['Objetivo de facturación del mes', M(pr.goal || null), ''],
@@ -113,7 +114,7 @@ export function businessWorkbook(p) {
     kpi('Pedidos', I(t.orders)),
     kpi('Ticket promedio', M(t.ticket)),
     kpi('Publicidad (Meta)', M(t.ads)),
-    kpi('Impuestos sobre publicidad', M(t.adsTax)),
+    kpi('Recargo sobre la publicidad', M(t.adsTax)),
     kpi('Comisión de cobranza', M(t.fees)),
     kpi('Ingresos brutos', M(t.iibb)),
     kpi('Otros % sobre la venta', M(t.other)),
@@ -124,7 +125,7 @@ export function businessWorkbook(p) {
     kpi('ROAS', R(t.roas)),
     kpi('ROAS de equilibrio', R(be)),
     kpi('Costo por venta (publicidad / pedidos)', M(t.cpa)),
-    kpi('CPA máximo', M(contribution(e))),
+    kpi('CPA máximo', M(cpaMax(e))),
     kpi('Visitas a la tienda', I(t.visits)),
     kpi('Conversión', P(t.conv)),
     kpi('Ventas por email', t.email == null ? 'sin datos' : M(t.email)),

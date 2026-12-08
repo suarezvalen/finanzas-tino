@@ -6,7 +6,7 @@ import { catIc, empty, sparkline } from '../components.js';
 import { go, switchMode } from '../router.js';
 import { addMonths, monthName, cap, today, addDays, daysInMonth, pad, parseYmd } from '../dates.js';
 import {
-  eco, prefs, hasBiz, breakEven, contribution, varPct, PERIODS, makeBizPeriod, prevBizPeriod, totals, pctChange,
+  eco, prefs, hasBiz, breakEven, contribution, cpaMax, adsMarkupPct, varPct, PERIODS, makeBizPeriod, prevBizPeriod, totals, pctChange,
   groupAds, adsetVerdicts, VERDICTS, fmtRoas, alerts, goalStatus, weekdayStats, monthsWithData, latestReport,
   lastDay, firstDay, shortDay, statusLabel, costCat, costArs, costInPeriod, dayCalc,
 } from '../logic/biz.js';
@@ -195,7 +195,7 @@ export function renderBizHome(el) {
         <div class="pill"><small>Publicidad</small><b>${money(t.ads + t.adsTax)}</b></div>
         <div class="pill"><small>ROAS</small><b class="${roasCls(t.roas, be)}">${fmtRoas(t.roas)}</b></div>
       </div>
-      <p class="help" style="margin-top:10px">${be ? `Equilibrio ${fmtRoas(be)}: por debajo, la publicidad te hace perder plata. Lo máximo que podés pagar por venta es ${money(contribution(e))}.` : 'Falta cargar la economía del producto para saber el equilibrio.'}</p>
+      <p class="help" style="margin-top:10px">${be ? `Equilibrio ${fmtRoas(be)}: por debajo, la publicidad te hace perder plata. Lo máximo que podés pagar por venta es ${money(cpaMax(e))}.` : 'Falta cargar la economía del producto para saber el equilibrio.'}</p>
     </section>
 
     ${analysisCard()}
@@ -205,7 +205,7 @@ export function renderBizHome(el) {
     <div class="kpis">
       ${kpi('Facturación', money(t.net), vs(t.net, prev.net))}
       ${kpi('Pedidos', intf(t.orders), t.ticket ? `ticket ${money(t.ticket)}` : '—')}
-      ${kpi('Costo por venta', t.cpa ? money(t.cpa) : '—', t.cpa ? `<span class="${t.cpa <= contribution(e) ? 'pos' : 'neg'}">máx. ${money(contribution(e))}</span>` : 'sin ventas')}
+      ${kpi('Costo por venta', t.cpa ? money(t.cpa) : '—', t.cpa ? `<span class="${t.cpa <= cpaMax(e) ? 'pos' : 'neg'}">máx. ${money(cpaMax(e))}</span>` : 'sin ventas')}
       ${kpi('Margen', pct(t.margin, 0), `${money(t.result)} de ${money(t.net)}`, t.margin >= 0 ? 'pos' : 'neg')}
       ${kpi('Comisiones e IIBB', money(t.fees + t.iibb + t.other), `${pct(varPct(e), 1)} de lo que vendés`)}
       ${kpi('Gastos fijos', money(t.fixed), bizCosts().length ? `${bizCosts().length} cargado${bizCosts().length === 1 ? '' : 's'}` : '<span class="acc-c">cargalos con +</span>', '', 'costs')}
@@ -361,7 +361,7 @@ export function renderBizSettings(el) {
     <div class="section-h"><h3>Objetivos y ajustes</h3></div>
     <div class="list">
       <button class="item tap" data-act="goal">${catIc({ icon: 'target', color: '#2EF2A0' })}<span class="info"><b>Objetivo del mes</b><small>${pr.goal ? `Facturar ${money(pr.goal)}` : 'Sin objetivo de facturación'}${pr.profitGoal ? ` · ganar ${money(pr.profitGoal)}` : ''}</small></span>${icon('chevron-right', 'chev')}</button>
-      <button class="item tap" data-act="adstax">${catIc({ icon: 'receipt', color: '#FFB547' })}<span class="info"><b>Impuestos sobre la publicidad</b><small>${pr.adsTaxPct ? `${String(pr.adsTaxPct).replace('.', ',')}% encima del gasto de Meta` : 'No cargado: el gasto de Meta se toma sin IVA ni percepciones'}</small></span>${icon('chevron-right', 'chev')}</button>
+      <button class="item tap" data-act="adstax">${catIc({ icon: 'receipt', color: '#FFB547' })}<span class="info"><b>Recargo sobre la publicidad</b><small>${adsMarkupPct(e, pr) ? `${String(adsMarkupPct(e, pr)).replace('.', ',')}% encima de lo que cobra Meta${pr.adsTaxPct ? ' (cargado en la app)' : ' (dólar de la tarjeta)'}` : 'Sin recargo: el gasto de Meta se toma tal cual'}</small></span>${icon('chevron-right', 'chev')}</button>
     </div>
 
     <div class="section-h"><h3>Gastos fijos y otros</h3><button data-act="newcost">Agregar</button></div>
@@ -377,7 +377,8 @@ export function renderBizSettings(el) {
       ${row('Cobranza', `${String(e.feePct).replace('.', ',')}%`, esc(e.feeDetail || ''))}
       ${row('Ingresos brutos', `${String(e.iibbPct).replace('.', ',')}%`)}
       ${e.otherPct ? row('Otros', `${String(e.otherPct).replace('.', ',')}%`) : ''}
-      ${row('<b>Lo que queda por venta</b>', money(contribution(e)), 'Es lo máximo que podés pagar de publicidad por una venta')}
+      ${adsMarkupPct(e, pr) ? row('Recargo sobre la publicidad', `${String(adsMarkupPct(e, pr)).replace('.', ',')}%`, esc(e.adsMarkupDetail || 'Lo que cuesta de más cada peso de Meta')) : ''}
+      ${row('<b>Lo máximo por venta</b>', money(cpaMax(e)), `El costo por compra de Meta no puede pasar de esto. Antes del recargo quedan ${money(contribution(e))} por venta.`)}
       ${row('<b>ROAS de equilibrio</b>', fmtRoas(be), `Barra para escalar: ${fmtRoas(be * e.scaleMult)}`)}
     </div>
     <p class="hint">Vienen de economia.json, el mismo archivo que usa el reporte de las 9:05. Si cambia el precio o una comisión, pedile a Claude que lo actualice y se ajusta solo acá.</p>`

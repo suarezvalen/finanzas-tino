@@ -49,6 +49,7 @@ export function normalizeEconomia(e, errors = []) {
     shipCost: p.envio_lo_cobra_al_cliente ? 0 : num(p.costo_envio_al_cliente),
     feePct: num(pc.comision_cobranza), iibbPct: num(pc.iibb), otherPct: num(pc.otros),
     feeDetail: str(pc._detalle, 300),
+    adsMarkupPct: num(e?.porcentajes_sobre_publicidad?.recargo), adsMarkupDetail: str(e?.porcentajes_sobre_publicidad?._detalle, 400),
     scaleMult: numOrNull(u.escalar_si_roas_supera_equilibrio_por) ?? 1.25,
     minSpendTickets: numOrNull(u.gasto_minimo_para_decidir_en_tickets) ?? 3,
     cutNoSalesTickets: numOrNull(u.cortar_sin_compras_a_partir_de_tickets) ?? 1.5,
